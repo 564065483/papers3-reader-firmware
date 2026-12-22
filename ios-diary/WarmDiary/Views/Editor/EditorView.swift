@@ -7,6 +7,7 @@ struct EditorView: View {
     @Bindable var entry: DiaryEntry
     var initialAction: QuickAction?
     var isNew: Bool
+    var onDelete: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
@@ -93,11 +94,13 @@ struct EditorView: View {
         .confirmationDialog("", isPresented: $confirmDelete) {
             Button("删除这篇日记", role: .destructive) {
                 player.stop()
-                MediaStore.deleteEntry(entry, in: context)
-                dismiss()
+                onDelete()
             }
         }
         .onAppear(perform: runInitialAction)
+        .onChange(of: entry.isEmpty) { _, empty in
+            if !empty { ensureInserted() }
+        }
     }
 
     // MARK: - 头部：日期 + 天气
@@ -342,16 +345,23 @@ struct EditorView: View {
 
     private func close() {
         player.stop()
-        if isNew && entry.isEmpty {
-            context.delete(entry)
-        } else {
-            entry.updatedAt = .now
+        if entry.isEmpty && isNew {
+            onDelete()
+            return
         }
+        entry.updatedAt = .now
+        ensureInserted()
         try? context.save()
         dismiss()
     }
 
+    /// 新日记第一次有内容时才存进数据库，这样不会留下空白日记。
+    private func ensureInserted() {
+        if entry.modelContext == nil { context.insert(entry) }
+    }
+
     private func attach(_ attachment: Attachment) {
+        ensureInserted()
         context.insert(attachment)
         if entry.attachments == nil { entry.attachments = [] }
         withAnimation { entry.attachments?.append(attachment) }

@@ -5,7 +5,8 @@ struct CalendarTab: View {
     var open: (DiaryEntry) -> Void
     var create: (Date) -> Void
 
-    @Query(sort: \DiaryEntry.date) private var entries: [DiaryEntry]
+    @Query(sort: \DiaryEntry.date) private var storedEntries: [DiaryEntry]
+    private var entries: [DiaryEntry] { storedEntries.filter(\.isAlive) }
     @State private var month: Date = Calendar.current.dateInterval(of: .month, for: .now)?.start ?? .now
     @State private var selected: Date = Calendar.current.startOfDay(for: .now)
 

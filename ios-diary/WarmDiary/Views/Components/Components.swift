@@ -86,6 +86,10 @@ struct VoiceCard: View {
     private var isPlaying: Bool { player.playingName == attachment.fileName }
 
     var body: some View {
+        if attachment.isAlive { card }
+    }
+
+    private var card: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
                 Button {
@@ -171,6 +175,11 @@ struct EntryCard: View {
     let entry: DiaryEntry
 
     var body: some View {
+        if entry.isAlive { card }
+    }
+
+    @ViewBuilder
+    private var card: some View {
         let visuals = entry.sortedAttachments.filter { $0.kind != .voice }
         let voices = entry.media(.voice)
 

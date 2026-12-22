@@ -5,7 +5,8 @@ struct HomeView: View {
     var open: (DiaryEntry) -> Void
 
     @Environment(\.modelContext) private var context
-    @Query(sort: \DiaryEntry.date, order: .reverse) private var entries: [DiaryEntry]
+    @Query(sort: \DiaryEntry.date, order: .reverse) private var storedEntries: [DiaryEntry]
+    private var entries: [DiaryEntry] { storedEntries.filter(\.isAlive) }
 
     @State private var search = ""
     @State private var moodFilter: Mood?

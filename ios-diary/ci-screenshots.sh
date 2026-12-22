@@ -34,6 +34,15 @@ sqlite3 "$TCC" "INSERT OR REPLACE INTO access (service,client,client_type,auth_v
 xcrun simctl launch "$UDID" $ID -demoScreen selftest
 for _ in $(seq 1 45); do grep -q "^完成" "$DATA/Documents/selftest.txt" 2>/dev/null && break; sleep 1; done
 while IFS= read -r l; do echo "::notice::自测 $l"; done < "$DATA/Documents/selftest.txt"
+# 删除压力测试：每轮从头填充示例数据再删光，跑三轮。
+for n in 1 2 3; do
+  rm -f "$DATA/Documents/deletetest.txt"
+  xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
+  xcrun simctl launch "$UDID" $ID -demoScreen delete
+  for _ in $(seq 1 25); do [ -f "$DATA/Documents/deletetest.txt" ] && break; sleep 1; done
+  if [ "$(cat "$DATA/Documents/deletetest.txt" 2>/dev/null)" = "剩余 0" ]; then echo "::notice::删除测试第 $n 轮通过"
+  else echo "::error::删除测试第 $n 轮失败: $(cat "$DATA/Documents/deletetest.txt" 2>/dev/null || echo 闪退)"; fail=1; fi
+done
 for k in 总结 导出 录音; do grep -q "^$k: " "$DATA/Documents/selftest.txt" || { echo "::error::自测没有通过: $k"; fail=1; }; done
 mkdir -p shots/crash
 cp ~/Library/Logs/DiagnosticReports/WarmDiary* shots/crash/ 2>/dev/null || true

@@ -11,7 +11,7 @@ struct GalleryView: View {
 
     private var items: [Attachment] {
         attachments.filter { a in
-            a.entry != nil && ((a.kind == .photo && showPhotos) || (a.kind == .drawing && showDrawings))
+            a.isAlive && a.entry != nil && ((a.kind == .photo && showPhotos) || (a.kind == .drawing && showDrawings))
         }
     }
 

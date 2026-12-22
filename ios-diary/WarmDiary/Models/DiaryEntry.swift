@@ -5,6 +5,11 @@ enum AttachmentKind: String, Codable {
     case photo, voice, drawing
 }
 
+extension PersistentModel {
+    /// 已删除的对象不能再读取属性，否则 SwiftData 会直接崩溃；列表动画期间可能短暂遇到。
+    var isAlive: Bool { modelContext != nil && !isDeleted }
+}
+
 @Model
 final class DiaryEntry {
     var id: UUID = UUID()
@@ -45,7 +50,7 @@ final class DiaryEntry {
     }
 
     var sortedAttachments: [Attachment] {
-        (attachments ?? []).sorted { $0.createdAt < $1.createdAt }
+        (attachments ?? []).filter(\.isAlive).sorted { $0.createdAt < $1.createdAt }
     }
 
     func media(_ kind: AttachmentKind) -> [Attachment] {

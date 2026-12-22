@@ -4,8 +4,10 @@ import SwiftData
 struct ProfileView: View {
     @Environment(AppLock.self) private var lock
     @Environment(\.openURL) private var openURL
-    @Query(sort: \DiaryEntry.date) private var entries: [DiaryEntry]
-    @Query private var attachments: [Attachment]
+    @Query(sort: \DiaryEntry.date) private var storedEntries: [DiaryEntry]
+    private var entries: [DiaryEntry] { storedEntries.filter(\.isAlive) }
+    @Query private var storedAttachments: [Attachment]
+    private var attachments: [Attachment] { storedAttachments.filter(\.isAlive) }
 
     @State private var speechLocale = Settings.speechLocale
     @State private var autoInsert = Settings.autoInsertSummary

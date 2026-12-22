@@ -77,6 +77,7 @@ struct RootView: View {
     @State private var tab: Tab = .diary
     @State private var showAdd = false
     @State private var editor: EditorRequest?
+    @State private var pendingDelete: DiaryEntry?
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -107,8 +108,10 @@ struct RootView: View {
             TabBar(tab: $tab, isOpen: showAdd, onAdd: toggleAdd)
         }
         .lockable()
-        .fullScreenCover(item: $editor) { request in
-            EditorView(entry: request.entry, initialAction: request.action, isNew: request.isNew)
+        .fullScreenCover(item: $editor, onDismiss: finishDelete) { request in
+            EditorView(entry: request.entry, initialAction: request.action, isNew: request.isNew) {
+                deleteAfterClosing(request.entry)
+            }
                 .lockable()
         }
         .onChange(of: scenePhase) { _, phase in
@@ -119,7 +122,6 @@ struct RootView: View {
             }
         }
         .task {
-            removeEmptyDrafts()
             #if DEBUG
             runDemo()
             #endif
@@ -128,6 +130,35 @@ struct RootView: View {
     }
 
     #if DEBUG
+    /// 在各个页面反复删除日记和附件，确认不会闪退。
+    private func deleteStress() async {
+        func all() -> [DiaryEntry] { (try? context.fetch(FetchDescriptor<DiaryEntry>(sortBy: [SortDescriptor(\.date, order: .reverse)]))) ?? [] }
+        func pause(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
+        await pause(1)
+        if let entry = all().first {
+            open(entry)
+            await pause(1)
+            for a in entry.sortedAttachments.prefix(2) {
+                MediaStore.deleteAttachment(a, in: context)
+                await pause(0.3)
+            }
+            deleteAfterClosing(entry)
+            await pause(1.2)
+        }
+        create(.write)
+        await pause(1)
+        editor = nil
+        await pause(1)
+        for t in [Tab.calendar, .gallery, .me, .diary] {
+            tab = t
+            await pause(0.5)
+            if let entry = all().first { MediaStore.deleteEntry(entry, in: context) }
+            await pause(0.5)
+        }
+        let left = all().count
+        try? "剩余 \(left)".write(to: URL.documentsDirectory.appending(path: "deletetest.txt"), atomically: true, encoding: .utf8)
+    }
+
     private func runDemo() {
         guard let screen = Demo.screen else { return }
         Demo.seedIfNeeded(context)
@@ -138,6 +169,7 @@ struct RootView: View {
         case "add": showAdd = true
         case "voice", "review": create(.voice)
         case "draw": create(.draw)
+        case "delete": Task { await deleteStress() }
         case "selftest": Task { await Demo.selfTest(entries: (try? context.fetch(FetchDescriptor<DiaryEntry>())) ?? []) }
         case "editor":
             var latest = FetchDescriptor<DiaryEntry>(sortBy: [SortDescriptor(\.date, order: .reverse)])
@@ -148,11 +180,16 @@ struct RootView: View {
     }
     #endif
 
-    /// 新建后还没写内容 App 就被关掉时，会留下空白日记，下次启动时清掉。
-    private func removeEmptyDrafts() {
-        guard editor == nil, let all = try? context.fetch(FetchDescriptor<DiaryEntry>()) else { return }
-        for entry in all where entry.isEmpty { context.delete(entry) }
-        try? context.save()
+    /// 先收起编辑页，等它完全消失后再删，避免界面读取已删除的数据而闪退。
+    private func deleteAfterClosing(_ entry: DiaryEntry) {
+        pendingDelete = entry
+        editor = nil
+    }
+
+    private func finishDelete() {
+        guard let entry = pendingDelete else { return }
+        pendingDelete = nil
+        MediaStore.deleteEntry(entry, in: context)
     }
 
     private func toggleAdd() {
@@ -164,8 +201,8 @@ struct RootView: View {
     }
 
     private func create(_ action: QuickAction?, date: Date = .now) {
+        // 写了内容才入库，见 EditorView.ensureInserted()。
         let entry = DiaryEntry(date: date)
-        context.insert(entry)
         editor = EditorRequest(entry: entry, action: action == .write ? nil : action, isNew: true)
     }
 }

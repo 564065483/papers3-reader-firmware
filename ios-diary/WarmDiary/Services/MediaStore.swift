@@ -56,6 +56,7 @@ enum MediaStore {
     }
 
     static func deleteEntry(_ entry: DiaryEntry, in context: ModelContext) {
+        guard entry.modelContext != nil else { return } // 还没入库的草稿
         for a in entry.attachments ?? [] { a.deleteFiles() }
         context.delete(entry)
         try? context.save()
