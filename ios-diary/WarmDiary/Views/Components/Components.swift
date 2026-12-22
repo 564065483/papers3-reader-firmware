@@ -14,8 +14,9 @@ struct ThumbImage: View {
     @State private var image: UIImage?
 
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: corner, style: .continuous).fill(Theme.cream)
+        // 图片放在 overlay 里，避免 scaledToFill 撑大布局。
+        Theme.cream
+        .overlay {
             if let image {
                 Image(uiImage: image)
                     .resizable()
@@ -27,6 +28,7 @@ struct ThumbImage: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: corner, style: .continuous).stroke(Theme.cocoa, lineWidth: 1.5))
+        .contentShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         .task(id: name) {
             if let cached = ThumbCache.shared.object(forKey: name as NSString) {
                 image = cached

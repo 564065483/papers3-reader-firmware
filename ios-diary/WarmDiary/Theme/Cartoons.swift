@@ -235,8 +235,9 @@ struct StaticWave: View {
     var color: Color = Theme.cocoa
     var body: some View {
         WaveBars(levels: (0..<28).map { i in
-            let v = sin(Double(i * 7 + seed % 97) * 0.9) * 0.5 + 0.5
-            return Float(0.25 + v * 0.7)
+            let x = Double(i) + Double(abs(seed % 97))
+            let v = abs(sin(x * 0.55) * 0.6 + sin(x * 1.7) * 0.4)
+            return Float(0.2 + v * 0.8)
         }, color: color)
     }
 }

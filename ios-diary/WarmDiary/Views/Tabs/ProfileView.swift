@@ -87,6 +87,7 @@ struct ProfileView: View {
                     ForEach(Transcriber.languages, id: \.id) { Text($0.name).tag($0.id) }
                 }
                 .labelsHidden()
+                .tint(Theme.cocoa)
                 .onChange(of: speechLocale) { _, v in Settings.speechLocale = v }
             }
             divider

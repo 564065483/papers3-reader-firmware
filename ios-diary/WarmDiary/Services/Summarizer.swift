@@ -49,9 +49,9 @@ enum LocalSummarizer {
     private static let moodWords: [Mood: [String]] = [
         .happy: ["开心", "高兴", "快乐", "哈哈", "好吃", "喜欢", "顺利", "满足", "不错", "愉快", "happy", "glad", "fun"],
         .excited: ["激动", "兴奋", "期待", "太好了", "惊喜", "终于", "耶", "excited", "amazing"],
-        .calm: ["平静", "安静", "放松", "舒服", "散步", "悠闲", "慢慢", "治愈", "calm", "relax", "peaceful"],
+        .calm: ["平静", "安静", "放松", "舒服", "悠闲", "慢慢", "治愈", "calm", "relax", "peaceful"],
         .love: ["爱", "想念", "温暖", "拥抱", "家人", "幸福", "感动", "陪伴", "love", "miss", "warm"],
-        .tired: ["累", "困", "疲惫", "加班", "熬夜", "忙", "没睡", "好困", "tired", "sleepy", "exhausted"],
+        .tired: ["累", "困", "疲惫", "加班", "熬夜", "忙", "没睡", "tired", "sleepy", "exhausted"],
         .sad: ["难过", "伤心", "哭", "失望", "孤单", "遗憾", "委屈", "低落", "sad", "lonely", "cry"],
         .angry: ["生气", "烦", "讨厌", "气死", "吵架", "愤怒", "无语", "angry", "annoyed", "mad"],
     ]
@@ -79,25 +79,36 @@ enum LocalSummarizer {
         var freq: [String: Int] = [:]
         for w in keywords(text) { freq[w, default: 0] += 1 }
 
-        // 句子打分：关键词频次之和 / 句长，开头的句子略加分。
-        let scored = sentences.enumerated().map { (i, s) -> (Int, String, Double) in
-            let words = keywords(s)
-            let score = Double(words.reduce(0) { $0 + (freq[$1] ?? 0) }) / sqrt(Double(words.count) + 1)
-            return (i, s, score + (i == 0 ? 0.6 : 0))
-        }
-
         let keep: Int
         switch sentences.count {
         case 0...2: keep = sentences.count
-        case 3...8: keep = 2
+        case 3...5: keep = 2
         default: keep = 3
         }
-        let picked = scored.sorted { $0.2 > $1.2 }.prefix(keep).sorted { $0.0 < $1.0 }.map(\.1)
+
+        // 逐句挑选：每挑一句，就降低其中关键词的权重，避免选出意思重复的句子。
+        // 开头的句子和带心情词的句子略加分。
+        var weight = freq.mapValues(Double.init)
+        var chosen: Set<Int> = []
+        while chosen.count < keep {
+            var best: (index: Int, score: Double)?
+            for (i, s) in sentences.enumerated() where !chosen.contains(i) {
+                let words = Set(keywords(s))
+                var score = words.reduce(0) { $0 + (weight[$1] ?? 0) } / sqrt(Double(words.count) + 1)
+                if i == 0 { score += 0.6 }
+                if guessMood(s) != nil { score += 0.5 }
+                if score > (best?.score ?? -1) { best = (i, score) }
+            }
+            guard let best else { break }
+            chosen.insert(best.index)
+            for w in keywords(sentences[best.index]) { weight[w] = (weight[w] ?? 0) * 0.3 }
+        }
+        let picked = chosen.sorted().map { sentences[$0] }
         var summary = picked.joined(separator: isCJK ? "" : " ")
         if summary.isEmpty { summary = String(text.prefix(120)) }
 
         let tags = freq.filter { $0.value >= 1 }
-            .sorted { $0.value == $1.value ? $0.key.count > $1.key.count : $0.value > $1.value }
+            .sorted { ($0.value, $0.key.count, $0.key) > ($1.value, $1.key.count, $1.key) }
             .prefix(3)
             .map(\.key)
 
@@ -109,9 +120,14 @@ enum LocalSummarizer {
     }
 
     static func guessMood(_ text: String) -> Mood? {
-        let lower = text.lowercased()
+        var lower = text.lowercased()
+        // 去掉否定说法和容易误判的词。
+        for word in ["不开心", "不高兴", "不快乐", "不喜欢", "不顺利", "不累", "不困", "不舒服", "可爱", "爱好", "困难", "帮忙", "麻烦", "积累"] {
+            lower = lower.replacingOccurrences(of: word, with: " ")
+        }
         var best: (Mood, Int)?
-        for (mood, words) in moodWords {
+        for mood in Mood.allCases {
+            let words = moodWords[mood] ?? []
             let hits = words.reduce(0) { $0 + lower.components(separatedBy: $1).count - 1 }
             if hits > 0, hits > (best?.1 ?? 0) { best = (mood, hits) }
         }

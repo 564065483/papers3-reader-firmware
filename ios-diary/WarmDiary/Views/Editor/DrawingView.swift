@@ -25,33 +25,11 @@ struct DrawingView: View {
                 CanvasView(drawing: $drawing, controller: controller)
             }
             .ignoresSafeArea(edges: .bottom)
+            .safeAreaInset(edge: .top, spacing: 0) { paperBar }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button { dismiss() } label: { Image(systemName: "xmark") }
                         .accessibilityLabel("关闭")
-                }
-                ToolbarItem(placement: .principal) {
-                    HStack(spacing: 4) {
-                        ForEach(SheetStyle.allCases) { s in
-                            Button { sheet = s } label: {
-                                Image(systemName: s.symbol)
-                                    .font(.system(size: 14, weight: .bold))
-                                    .frame(width: 32, height: 32)
-                                    .background(Circle().fill(sheet == s ? Theme.butter : .clear))
-                            }
-                        }
-                        Button {
-                            let all = Paper.allCases
-                            let i = all.firstIndex(of: paper) ?? 0
-                            withAnimation { paper = all[(i + 1) % all.count] }
-                        } label: {
-                            Circle().fill(paper.color)
-                                .overlay(Circle().stroke(Theme.cocoa, lineWidth: 1.5))
-                                .frame(width: 24, height: 24)
-                                .frame(width: 32, height: 32)
-                        }
-                        .accessibilityLabel("换纸张颜色")
-                    }
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { controller.undo() } label: { Image(systemName: "arrow.uturn.backward") }
@@ -67,6 +45,35 @@ struct DrawingView: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .tint(Theme.cocoa)
+    }
+
+    /// 纸张样式和颜色。
+    private var paperBar: some View {
+        HStack(spacing: 14) {
+            ForEach(SheetStyle.allCases) { s in
+                Button { sheet = s } label: {
+                    Image(systemName: s.symbol)
+                        .font(.system(size: 14, weight: .bold))
+                        .frame(width: 32, height: 32)
+                        .background(Circle().fill(sheet == s ? Theme.butter : .clear))
+                }
+            }
+            Button {
+                let all = Paper.allCases
+                let i = all.firstIndex(of: paper) ?? 0
+                withAnimation { paper = all[(i + 1) % all.count] }
+            } label: {
+                Circle().fill(paper.color)
+                    .overlay(Circle().stroke(Theme.cocoa, lineWidth: 1.5))
+                    .frame(width: 24, height: 24)
+                    .frame(width: 32, height: 32)
+            }
+            .accessibilityLabel("换纸张颜色")
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 6)
+        .background(Theme.paper)
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.cocoa).frame(height: 2) }
     }
 
     private func save() {

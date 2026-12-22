@@ -96,7 +96,7 @@ struct Chip: View {
 }
 
 extension Date {
-    var dayNumber: String { formatted(.dateTime.day()) }
+    var dayNumber: String { String(Calendar.current.component(.day, from: self)) }
 
     var weekdayShort: String {
         let f = DateFormatter()

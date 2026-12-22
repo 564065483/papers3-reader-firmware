@@ -52,6 +52,35 @@ enum Demo {
         try? context.save()
     }
 
+    /// 实测录音、语音识别、总结和导出，结果写到 Documents/selftest.txt。
+    static func selfTest(entries: [DiaryEntry]) async {
+        var log: [String] = []
+        func note(_ line: String) {
+            log.append(line)
+            try? log.joined(separator: "\n").write(to: URL.documentsDirectory.appending(path: "selftest.txt"), atomically: true, encoding: .utf8)
+        }
+        let s = LocalSummarizer.summarize(transcript)
+        note("总结: \(s.title) | \(s.summary) | \(s.mood?.name ?? "-") | \(s.tags)")
+        do {
+            let md = try String(contentsOf: Exporter.markdown(entries), encoding: .utf8)
+            note("导出: \(md.count) 字, \(entries.count) 篇")
+        } catch { note("导出失败: \(error)") }
+        let recorder = AudioRecorder()
+        do {
+            try recorder.start()
+            try await Task.sleep(for: .seconds(2))
+            if let r = recorder.stop() {
+                note("录音: \(r.duration) 秒, \(MediaStore.data(r.fileName)?.count ?? 0) 字节, 音量采样 \(recorder.levels.count)")
+                MediaStore.delete(r.fileName)
+            }
+        } catch { note("录音失败: \(error)") }
+        if MediaStore.data("speech.wav") != nil {
+            do { note("识别: " + (try await Transcriber().transcribe(fileName: "speech.wav", localeID: "zh-CN"))) }
+            catch { note("识别失败: \(error)") }
+        }
+        note("完成")
+    }
+
     private static func add(_ a: Attachment, to entry: DiaryEntry, _ context: ModelContext) {
         context.insert(a)
         entry.attachments?.append(a)

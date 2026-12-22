@@ -137,6 +137,7 @@ struct RootView: View {
         case "add": showAdd = true
         case "voice", "review": create(.voice)
         case "draw": create(.draw)
+        case "selftest": Task { await Demo.selfTest(entries: (try? context.fetch(FetchDescriptor<DiaryEntry>())) ?? []) }
         case "editor":
             var latest = FetchDescriptor<DiaryEntry>(sortBy: [SortDescriptor(\.date, order: .reverse)])
             latest.predicate = #Predicate { $0.title != "" }
@@ -190,11 +191,20 @@ struct TabBar: View {
             item(.me)
         }
         .frame(height: 64)
-        .background(Capsule().fill(Theme.paper))
-        .overlay(Capsule().stroke(Theme.cocoa, lineWidth: 2))
-        .background(Capsule().fill(Theme.cocoa).offset(y: 4))
+        .background {
+            ZStack {
+                Capsule().fill(Theme.cocoa).offset(y: 4)
+                Capsule().fill(Theme.paper)
+                Capsule().stroke(Theme.cocoa, lineWidth: 2)
+            }
+        }
         .padding(.horizontal, 18)
         .padding(.bottom, 6)
+        .background(alignment: .bottom) {
+            LinearGradient(colors: [Theme.cream.opacity(0), Theme.cream], startPoint: .top, endPoint: .center)
+                .ignoresSafeArea(edges: .bottom)
+                .allowsHitTesting(false)
+        }
     }
 
     private func item(_ t: Tab) -> some View {

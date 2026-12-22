@@ -146,7 +146,7 @@ struct EditorView: View {
                 .frame(minHeight: 200)
                 .focused($bodyFocused)
         }
-        .sticker(Theme.paper.opacity(0.9))
+        .sticker(Theme.paper)
     }
 
     // MARK: - 附件
