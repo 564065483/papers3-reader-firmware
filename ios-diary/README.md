@@ -29,6 +29,8 @@
 2. 选中 WarmDiary target ›「Signing & Capabilities」，Team 选你的 Apple ID，必要时把 Bundle Identifier（`com.example.warmdiary`）改成你自己的。
 3. 选择真机或模拟器运行。录音和语音识别建议用真机测试（模拟器的麦克风和识别不稳定）。
 
+没有 Mac 时，可以在 GitHub 的 Actions 页面下载 `WarmDiary-unsigned-ipa`，解压后用 Sideloadly 之类的工具以自己的 Apple ID 签名安装（免费账号签名 7 天后需要重装）。
+
 ## 代码结构
 
 ```
@@ -42,6 +44,6 @@ WarmDiary/
 
 ## 已知限制
 
-- 这个工程是在没有 Xcode 的环境里写的，只做过 Swift 语法检查，第一次在 Xcode 编译时可能需要修几个小的类型错误。
+- 每次推送都会在 GitHub Actions（macOS + Xcode 16）上编译、在 iPhone 模拟器里逐页截图，并实测录音、普通话识别、本机总结和导出；真机、面容 ID、拍照和 Claude 总结还没有实测。
 - 语音识别依赖系统 Speech 框架。设备不支持离线识别的语言会走苹果服务器；识别失败时可以在「原文」里手动补写后点重新总结。
 - 系统语音识别单次识别时长有限制（离线模式下通常没有问题），很长的录音建议分段录。

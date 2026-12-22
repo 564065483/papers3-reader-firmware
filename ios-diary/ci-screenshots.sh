@@ -34,6 +34,7 @@ sqlite3 "$TCC" "INSERT OR REPLACE INTO access (service,client,client_type,auth_v
 xcrun simctl launch "$UDID" $ID -demoScreen selftest
 for _ in $(seq 1 45); do grep -q "^完成" "$DATA/Documents/selftest.txt" 2>/dev/null && break; sleep 1; done
 while IFS= read -r l; do echo "::notice::自测 $l"; done < "$DATA/Documents/selftest.txt"
+for k in 总结 导出 录音; do grep -q "^$k: " "$DATA/Documents/selftest.txt" || { echo "::error::自测没有通过: $k"; fail=1; }; done
 mkdir -p shots/crash
 cp ~/Library/Logs/DiagnosticReports/WarmDiary* shots/crash/ 2>/dev/null || true
 ls -la "$DATA/Documents/Media" | tee shots/media.txt

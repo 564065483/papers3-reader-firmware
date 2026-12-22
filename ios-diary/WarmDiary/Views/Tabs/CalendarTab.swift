@@ -109,7 +109,7 @@ struct CalendarTab: View {
             VStack(spacing: 2) {
                 Text(day.dayNumber)
                     .font(Theme.font(12, isToday ? .heavy : .semibold))
-                    .foregroundStyle(isToday ? Theme.pink : Theme.cocoa)
+                    .foregroundStyle(isToday ? Color(hex: 0xC8324B) : Theme.cocoa)
                 if let last = list.last {
                     MoodFace(mood: last.mood, size: 26)
                 } else {

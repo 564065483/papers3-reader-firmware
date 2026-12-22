@@ -119,6 +119,7 @@ struct RootView: View {
             }
         }
         .task {
+            removeEmptyDrafts()
             #if DEBUG
             runDemo()
             #endif
@@ -146,6 +147,13 @@ struct RootView: View {
         }
     }
     #endif
+
+    /// 新建后还没写内容 App 就被关掉时，会留下空白日记，下次启动时清掉。
+    private func removeEmptyDrafts() {
+        guard editor == nil, let all = try? context.fetch(FetchDescriptor<DiaryEntry>()) else { return }
+        for entry in all where entry.isEmpty { context.delete(entry) }
+        try? context.save()
+    }
 
     private func toggleAdd() {
         withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { showAdd.toggle() }
