@@ -119,9 +119,32 @@ struct RootView: View {
             }
         }
         .task {
+            #if DEBUG
+            runDemo()
+            #endif
             if lock.isLocked { await lock.unlock() }
         }
     }
+
+    #if DEBUG
+    private func runDemo() {
+        guard let screen = Demo.screen else { return }
+        Demo.seedIfNeeded(context)
+        switch screen {
+        case "calendar": tab = .calendar
+        case "gallery": tab = .gallery
+        case "me": tab = .me
+        case "add": showAdd = true
+        case "voice", "review": create(.voice)
+        case "draw": create(.draw)
+        case "editor":
+            var latest = FetchDescriptor<DiaryEntry>(sortBy: [SortDescriptor(\.date, order: .reverse)])
+            latest.predicate = #Predicate { $0.title != "" }
+            if let entry = try? context.fetch(latest).first { open(entry) }
+        default: break
+        }
+    }
+    #endif
 
     private func toggleAdd() {
         withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { showAdd.toggle() }

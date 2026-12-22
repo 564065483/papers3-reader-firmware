@@ -47,6 +47,15 @@ struct VoiceNoteView: View {
         .foregroundStyle(Theme.cocoa)
         .interactiveDismissDisabled(phase != .idle && phase != .denied)
         .onDisappear(perform: cleanUp)
+        #if DEBUG
+        .task {
+            guard Demo.screen == "review" else { return }
+            transcript = Demo.transcript
+            duration = 42
+            await runSummary()
+            phase = .review
+        }
+        #endif
     }
 
     // MARK: 顶栏

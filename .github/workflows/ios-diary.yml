@@ -1,0 +1,54 @@
+name: iOS diary
+on:
+  push:
+    paths: ["ios-diary/**", ".github/workflows/ios-diary.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-diary-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios-diary
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versions
+        run: xcodebuild -version && xcrun simctl list devices available | grep iPhone | head -20
+      - name: Build for simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project WarmDiary.xcodeproj -scheme WarmDiary -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || {
+            grep -E "error:" build.log | sort -u | head -40 | while IFS= read -r l; do echo "::error::${l#$PWD/}"; done
+            tail -40 build.log; exit 1; }
+          grep -E "warning:" build.log | sort -u | head -40 || true
+          plutil -p build/Build/Products/Debug-iphonesimulator/WarmDiary.app/Info.plist
+      - name: Run and take screenshots
+        run: bash ci-screenshots.sh
+      - name: Unsigned IPA
+        run: |
+          set -o pipefail
+          xcodebuild -project WarmDiary.xcodeproj -scheme WarmDiary -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build-ios \
+            CODE_SIGNING_ALLOWED=NO build > build-ios.log 2>&1 || { grep -E "error:" build-ios.log | sort -u; exit 1; }
+          mkdir -p ipa/Payload
+          cp -R build-ios/Build/Products/Release-iphoneos/WarmDiary.app ipa/Payload/
+          (cd ipa && zip -qry ../WarmDiary-unsigned.ipa Payload)
+          ls -lh WarmDiary-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: ios-diary/shots
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WarmDiary-unsigned-ipa
+          path: ios-diary/WarmDiary-unsigned.ipa

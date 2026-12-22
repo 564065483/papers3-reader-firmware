@@ -3,3 +3,8 @@ xcuserdata/
 DerivedData/
 build/
 .DS_Store
+build-ios/
+ipa/
+shots/
+*.ipa
+*.log
